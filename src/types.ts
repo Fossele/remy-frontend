@@ -15,3 +15,10 @@ export type ChatMessage = {
   mine: boolean
   text: string
 }
+
+export type Neighborhood = {
+  id: string
+  name: string
+  location: string
+  description: string
+}

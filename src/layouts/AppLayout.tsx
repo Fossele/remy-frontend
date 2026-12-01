@@ -3,12 +3,25 @@ import { Outlet, useLocation } from 'react-router-dom'
 import { AppShell } from '../components/AppShell'
 import { ChannelForm, FinancialForm, Modal } from '../components/AppModals'
 import type { ModalType } from '../components/AppModals'
-import type { Destination } from '../types'
+import type { Destination, Neighborhood } from '../types'
+
+function getSavedNeighborhood(): Neighborhood | null {
+  const saved = localStorage.getItem('selectedNeighborhood')
+  if (!saved) return null
+  try {
+    return JSON.parse(saved) as Neighborhood
+  } catch {
+    localStorage.removeItem('selectedNeighborhood')
+    return null
+  }
+}
 
 export function AppLayout() {
   const location = useLocation()
   const [modal, setModal] = useState<ModalType>(null)
   const [channelModal, setChannelModal] = useState(false)
+  const neighborhood = (location.state?.createdNeighborhood as Neighborhood | undefined) ?? getSavedNeighborhood()
+  const activeNeighborhood = neighborhood ?? undefined
 
   const destination: Destination =
     location.pathname === '/neighborhood' ? 'neighborhood'
@@ -21,8 +34,13 @@ export function AppLayout() {
   }
 
   return (
-    <AppShell destination={destination} onAccount={() => setModal('auth')}>
-      <Outlet context={{ openChannelModal: () => setChannelModal(true), openContributeModal: () => setModal('contribute'), openWithdrawModal: () => setModal('withdraw') }} />
+    <AppShell destination={destination} neighborhood={activeNeighborhood} onAccount={() => setModal('auth')}>
+      <Outlet context={{
+        neighborhood: activeNeighborhood,
+        openChannelModal: () => setChannelModal(true),
+        openContributeModal: () => setModal('contribute'),
+        openWithdrawModal: () => setModal('withdraw'),
+      }} />
 
       {(modal || channelModal) && (
         <Modal

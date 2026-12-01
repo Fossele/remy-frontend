@@ -1,5 +1,5 @@
 import { useForm } from 'react-hook-form'
-import { SignOut, X } from '@phosphor-icons/react'
+import { SignOutIcon, XIcon } from '@phosphor-icons/react'
 
 export type ModalType = 'auth' | 'contribute' | 'withdraw' | null
 
@@ -15,7 +15,7 @@ export function Modal({ title, onClose, children }: ModalProps) {
       <div className="modal" role="dialog" aria-modal="true" aria-label={title}>
         <div className="modal-header">
           <h2>{title}</h2>
-          <button className="icon-button" type="button" onClick={onClose} aria-label="Close"><X size={20} /></button>
+          <button className="icon-button" type="button" onClick={onClose} aria-label="Close"><XIcon size={20} /></button>
         </div>
         {children}
       </div>
@@ -48,7 +48,7 @@ export function AuthForm({ mode, setMode, onClose }: { mode: 'signin' | 'registe
         </button>
         <button className="button primary" type="submit" disabled={isSubmitting}>{isSubmitting ? 'Please wait…' : mode === 'signin' ? 'Sign in' : 'Create account'}</button>
       </div>
-      <button type="button" onClick={onClose} style={{ border: 0, background: 'transparent', color: '#806f61', marginTop: 12, width: '100%', minHeight: 44 }}><SignOut size={16} /> Sign out</button>
+      <button type="button" onClick={onClose} style={{ border: 0, background: 'transparent', color: '#806f61', marginTop: 12, width: '100%', minHeight: 44 }}><SignOutIcon size={16} /> Sign out</button>
     </form>
   )
 }

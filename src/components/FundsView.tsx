@@ -1,4 +1,4 @@
-import { HouseIcon, ShieldCheckIcon,  UsersThreeIcon } from '@phosphor-icons/react'
+import { HouseIcon, ShieldCheckIcon, UsersThreeIcon } from '@phosphor-icons/react'
 
 type FundsViewProps = {
   onContribute: () => void

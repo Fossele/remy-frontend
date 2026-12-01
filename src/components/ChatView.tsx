@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Check, DotsThree, MagnifyingGlass, Plus, PaperPlaneRight, ChatCircle } from '@phosphor-icons/react'
+import { CheckIcon, DotsThreeIcon, MagnifyingGlassIcon, PlusIcon, PaperPlaneRightIcon, ChatCircleIcon } from '@phosphor-icons/react'
 import { ChannelIcon } from './ChannelIcon'
 import type { Channel, ChatMessage } from '../types'
 
@@ -22,10 +22,10 @@ export function ChatView({ channels, messages, draft, onDraftChange, onSend, onC
       <section className={`channel-panel ${mobileChannels ? '' : 'mobile-hidden'}`}>
         <div className="panel-header">
           <h2>Channels</h2>
-          <button className="icon-button" type="button" aria-label="Create channel" onClick={onCreateChannel}><Plus size={20} weight="bold" /></button>
+          <button className="icon-button" type="button" aria-label="Create channel" onClick={onCreateChannel}><PlusIcon size={20} weight="bold" /></button>
         </div>
         <label className="search">
-          <MagnifyingGlass size={16} />
+          <MagnifyingGlassIcon size={16} />
           <input aria-label="Search channels" placeholder="Search channels" />
         </label>
         <div className="channel-list">
@@ -44,7 +44,7 @@ export function ChatView({ channels, messages, draft, onDraftChange, onSend, onC
                     <strong>{channel.name}</strong>
                     <span>{channel.purpose}</span>
                   </div>
-                  {activeChannel.name === channel.name && <Check size={15} weight="bold" />}
+                  {activeChannel.name === channel.name && <CheckIcon size={15} weight="bold" />}
                 </button>
               ))}
             </div>
@@ -60,8 +60,8 @@ export function ChatView({ channels, messages, draft, onDraftChange, onSend, onC
             <span>{activeChannel.category} · {activeChannel.purpose}</span>
           </div>
           <div className="header-actions">
-            <button className="icon-button" type="button" aria-label="Channel menu"><DotsThree size={22} weight="bold" /></button>
-            <button className="icon-button" type="button" aria-label="Show channels" onClick={() => setMobileChannels(true)}><ChatCircle size={20} /></button>
+            <button className="icon-button" type="button" aria-label="Channel menu"><DotsThreeIcon size={22} weight="bold" /></button>
+            <button className="icon-button" type="button" aria-label="Show channels" onClick={() => setMobileChannels(true)}><ChatCircleIcon size={20} /></button>
           </div>
         </div>
 
@@ -91,7 +91,7 @@ export function ChatView({ channels, messages, draft, onDraftChange, onSend, onC
               aria-label={`Message ${activeChannel.name}`}
             />
             <button className="send-button" type="submit" disabled={!draft.trim()} aria-label="Send message">
-              <PaperPlaneRight size={20} weight="fill" />
+              <PaperPlaneRightIcon size={20} weight="fill" />
             </button>
           </form>
         </div>

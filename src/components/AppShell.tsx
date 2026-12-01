@@ -1,50 +1,54 @@
 import {
-  CaretDown,
-  ChatCircle,
-  Gear,
-  HandCoins,
-  House,
-  MapPin,
-  ShieldCheck,
-  UsersThree,
+  CaretDownIcon,
+  ChatCircleIcon,
+  GearIcon,
+  HandCoinsIcon,
+  HouseIcon,
+  MapPinIcon,
+  ShieldCheckIcon,
+  UsersThreeIcon,
 } from '@phosphor-icons/react'
 import { NavLink } from 'react-router-dom'
 import type { ReactNode } from 'react'
-import type { Destination } from '../types'
+import type { Destination, Neighborhood } from '../types'
 
 type AppShellProps = {
   destination: Destination
+  neighborhood?: Pick<Neighborhood, 'name' | 'location'>
   onAccount: () => void
   children: ReactNode
 }
 
-export function AppShell({ destination, onAccount, children }: AppShellProps) {
+export function AppShell({ destination, neighborhood, onAccount, children }: AppShellProps) {
+  const neighborhoodName = neighborhood?.name ?? 'Bepanda'
+  const neighborhoodLocation = neighborhood?.location ?? 'Douala III, Bepanda'
+  const memberRole = neighborhood ? 'Verified administrator' : 'Verified member'
   return (
     <div className="app-shell">
       <aside className="sidebar">
         <div className="brand">
-          <div className="brand-mark"><UsersThree size={22} weight="duotone" /></div>
+          <div className="brand-mark"><UsersThreeIcon size={22} weight="duotone" /></div>
           Remy
         </div>
 
         <button className="neighborhood-switcher" type="button" aria-label="Switch neighborhood">
-          <div className="location-icon"><MapPin size={18} weight="fill" /></div>
+          <div className="location-icon"><MapPinIcon size={18} weight="fill" /></div>
           <div>
-            <strong>Bepanda</strong>
-            <span>Douala III, Bepanda</span>
+            <strong>{neighborhoodName}</strong>
+            <span>{neighborhoodLocation}</span>
           </div>
-          <CaretDown size={16} />
+          <CaretDownIcon size={16} />
         </button>
 
         <nav className="side-nav" aria-label="Primary navigation">
           <NavLink className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`} to="/chats">
-            <ChatCircle size={21} weight={destination === 'chats' ? 'fill' : 'regular'} /> Chats
+            <ChatCircleIcon size={21} weight={destination === 'chats' ? 'fill' : 'regular'} /> Chats
           </NavLink>
           <NavLink className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`} to="/neighborhood">
-            <House size={21} weight={destination === 'neighborhood' ? 'fill' : 'regular'} /> Neighborhood
+            <HouseIcon size={21} weight={destination === 'neighborhood' ? 'fill' : 'regular'} /> Neighborhood
           </NavLink>
           <NavLink className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`} to="/funds">
-            <HandCoins size={21} weight={destination === 'funds' ? 'fill' : 'regular'} /> Funds
+            <HandCoinsIcon size={21} weight={destination === 'funds' ? 'fill' : 'regular'} /> Funds
           </NavLink>
         </nav>
 
@@ -52,9 +56,9 @@ export function AppShell({ destination, onAccount, children }: AppShellProps) {
           <div className="avatar">AM</div>
           <div>
             <strong>Albert Manga</strong>
-            <span>Verified member</span>
+            <span>{memberRole}</span>
           </div>
-          <button type="button" aria-label="Account settings" onClick={onAccount}><Gear size={20} /></button>
+          <button type="button" aria-label="Account settings" onClick={onAccount}><GearIcon size={20} /></button>
         </div>
       </aside>
 
@@ -62,22 +66,22 @@ export function AppShell({ destination, onAccount, children }: AppShellProps) {
         <header className="topbar">
           <h1>{destination === 'chats' ? 'Chats' : destination === 'neighborhood' ? 'Neighborhood' : 'Funds'}</h1>
           <div className="mobile-brand">
-            <div className="brand-mark"><UsersThree size={19} weight="duotone" /></div>
+            <div className="brand-mark"><UsersThreeIcon size={19} weight="duotone" /></div>
             Remy
           </div>
           <div className="topbar-context">
-            <ShieldCheck size={16} weight="fill" />
-            <span><strong>Bepanda</strong> · Verified member</span>
+            <ShieldCheckIcon size={16} weight="fill" />
+            <span><strong>{neighborhoodName}</strong> · {memberRole}</span>
           </div>
-          <button className="mobile-top-neighborhood" type="button" aria-label="Switch neighborhood"><MapPin size={18} weight="fill" /></button>
+          <button className="mobile-top-neighborhood" type="button" aria-label="Switch neighborhood"><MapPinIcon size={18} weight="fill" /></button>
         </header>
 
         {children}
 
         <nav className="mobile-nav" aria-label="Primary navigation">
-          <NavLink className={({ isActive }) => isActive ? 'active' : ''} to="/chats"><ChatCircle size={22} />Chats</NavLink>
-          <NavLink className={({ isActive }) => isActive ? 'active' : ''} to="/neighborhood"><House size={22} />Neighborhood</NavLink>
-          <NavLink className={({ isActive }) => isActive ? 'active' : ''} to="/funds"><HandCoins size={22} />Funds</NavLink>
+          <NavLink className={({ isActive }) => isActive ? 'active' : ''} to="/chats"><ChatCircleIcon size={22} />Chats</NavLink>
+          <NavLink className={({ isActive }) => isActive ? 'active' : ''} to="/neighborhood"><HouseIcon size={22} />Neighborhood</NavLink>
+          <NavLink className={({ isActive }) => isActive ? 'active' : ''} to="/funds"><HandCoinsIcon size={22} />Funds</NavLink>
         </nav>
       </main>
     </div>
