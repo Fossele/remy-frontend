@@ -1,0 +1,53 @@
+import { useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { AuthLayout } from './AuthLayout'
+import { RegisterForm } from './RegisterForm'
+import { SignInForm } from './SignInForm'
+import { getErrorMessage, registerUser, signIn } from './authService'
+import type { RegisterPayload, SignInPayload } from './authService'
+
+export function AuthPage({ initialMode = 'signin' }: { initialMode?: 'signin' | 'register' }) {
+  const [mode, setMode] = useState(initialMode)
+  const [apiError, setApiError] = useState('')
+  const navigate = useNavigate()
+  const location = useLocation()
+
+  const handleSignIn = async (values: SignInPayload) => {
+    setApiError('')
+    try {
+      await signIn(values)
+      navigate(location.state?.from?.pathname || '/neighborhoods', { replace: true })
+    } catch (error) {
+      setApiError(getErrorMessage(error, 'We couldn’t sign you in. Check your details and try again.'))
+    }
+  }
+
+  const handleRegister = async (values: RegisterPayload) => {
+    setApiError('')
+    try {
+      await registerUser(values)
+      setMode('signin')
+      navigate('/login', { state: { registered: true }, replace: true })
+    } catch (error) {
+      setApiError(getErrorMessage(error, 'We couldn’t create your account. Check your details and try again.'))
+    }
+  }
+
+  const toggleMode = () => {
+    setApiError('')
+    setMode((currentMode) => currentMode === 'signin' ? 'register' : 'signin')
+  }
+
+  return (
+    <AuthLayout
+      mode={mode}
+      statusMessage={location.state?.registered ? 'Account created. Sign in to find your neighborhood.' : undefined}
+      errorMessage={apiError}
+      onModeChange={toggleMode}
+    >
+      {mode === 'signin'
+        ? <SignInForm onSubmit={handleSignIn} />
+        : <RegisterForm onSubmit={handleRegister} />}
+    </AuthLayout>
+  )
+}

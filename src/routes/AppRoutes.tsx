@@ -1,5 +1,5 @@
 import { Navigate, Route, Routes, useOutletContext } from 'react-router-dom'
-import { AuthPage } from '../pages/AuthPage'
+import { AuthPage } from '../features/auth/AuthPage'
 import { AppLayout } from '../layouts/AppLayout'
 import { ChatView } from '../components/ChatView'
 import { NeighborhoodView } from '../components/NeighborhoodView'

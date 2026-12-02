@@ -31,6 +31,50 @@ describe('Remy app', () => {
     view.unmount()
   })
 
+  it('clears errors and form state when switching auth modes', async () => {
+    const user = userEvent.setup()
+    vi.spyOn(api, 'post').mockRejectedValueOnce(new Error('Request failed'))
+    render(<MemoryRouter initialEntries={['/login']}><App /></MemoryRouter>)
+
+    await user.type(screen.getByLabelText('Username'), 'alice')
+    await user.type(screen.getByLabelText('Password'), 'password123')
+    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('We couldn’t sign you in.')
+
+    await user.click(screen.getByRole('button', { name: 'Create account' }))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Display name')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+    expect(screen.getByLabelText('Username')).toHaveValue('')
+    expect(screen.getByLabelText('Password')).toHaveValue('')
+  })
+
+  it('registers with distinct input IDs and returns to sign-in', async () => {
+    const user = userEvent.setup()
+    const post = vi.spyOn(api, 'post').mockResolvedValueOnce({ data: null } as never)
+    render(<MemoryRouter initialEntries={['/signup']}><App /></MemoryRouter>)
+
+    expect(screen.getByLabelText('Display name')).toHaveAttribute('id', 'register-name')
+    expect(screen.getByLabelText('Username')).toHaveAttribute('id', 'register-username')
+    expect(screen.getByLabelText('Email')).toHaveAttribute('id', 'register-email')
+    expect(screen.getByLabelText('Password')).toHaveAttribute('id', 'register-password')
+
+    await user.type(screen.getByLabelText('Display name'), 'Alice Doe')
+    await user.type(screen.getByLabelText('Username'), 'alice')
+    await user.type(screen.getByLabelText('Email'), 'alice@example.com')
+    await user.type(screen.getByLabelText('Password'), 'password123')
+    await user.click(screen.getByRole('button', { name: 'Create account' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Account created. Sign in to find your neighborhood.')
+    expect(post).toHaveBeenCalledWith('/api/auth/register', {
+      displayName: 'Alice Doe',
+      username: 'alice',
+      email: 'alice@example.com',
+      password: 'password123',
+    })
+  })
+
   it('signs in through the API and opens neighborhood discovery', async () => {
     const user = userEvent.setup()
     vi.spyOn(api, 'post').mockResolvedValueOnce({
