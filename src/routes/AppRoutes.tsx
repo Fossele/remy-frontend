@@ -4,7 +4,6 @@ import { AppLayout } from '../layouts/AppLayout'
 import { ChatView } from '../components/ChatView'
 import { NeighborhoodView } from '../components/NeighborhoodView'
 import { FundsView } from '../components/FundsView'
-import { channels } from '../data/remy'
 import { useChat } from '../hooks/useChat'
 import { NotFoundPage } from '../pages/NotFoundPage'
 import { NotConnectedPage } from '../pages/NotConnectedPage'
@@ -18,23 +17,32 @@ import type { Neighborhood } from '../types'
 
 type PageContext = {
   openChannelModal: () => void
-  openContributeModal: () => void
-  openWithdrawModal: () => void
+  channelRefreshKey: number
   neighborhood?: Neighborhood
 }
 
 function ChatsPage() {
-  const chat = useChat()
   const context = useOutletContext<PageContext>()
+  const chat = useChat(context.neighborhood?.id ?? '', context.channelRefreshKey)
 
   return (
     <ChatView
-      channels={channels}
+      channels={chat.channels}
+      activeChannelId={chat.activeChannelId}
+      onSelectChannel={chat.setActiveChannelId}
       messages={chat.messages}
       draft={chat.draft}
       onDraftChange={chat.setDraft}
       onSend={chat.sendMessage}
       onCreateChannel={context.openChannelModal}
+      onEditMessage={chat.editMessage}
+      onDeleteMessage={chat.deleteMessage}
+      onReportMessage={chat.reportMessage}
+      loadingChannels={chat.loadingChannels}
+      loadingMessages={chat.loadingMessages}
+      connected={chat.connected}
+      error={chat.error}
+      onRetry={chat.retry}
     />
   )
 }
@@ -46,7 +54,12 @@ function NeighborhoodPage() {
 
 function FundsPage() {
   const context = useOutletContext<PageContext>()
-  return <FundsView onContribute={context.openContributeModal} onWithdraw={context.openWithdrawModal} />
+  if (!context.neighborhood) {
+    return <p className="page-content" role="alert">Select a neighborhood to view its funds.</p>
+  }
+  return (
+    <FundsView neighborhoodId={context.neighborhood.id} />
+  )
 }
 
 export function AppRoutes() {

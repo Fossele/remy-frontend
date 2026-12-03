@@ -20,6 +20,7 @@ export function NeighborhoodCreatePage() {
       localStorage.setItem('selectedNeighborhood', JSON.stringify(data))
       navigate('/neighborhood', { replace: true, state: { createdNeighborhood: data } })
     } catch (error) {
+      console.error(error)
       setApiError(
         axios.isAxiosError(error) && typeof error.response?.data === 'string'
           ? error.response.data

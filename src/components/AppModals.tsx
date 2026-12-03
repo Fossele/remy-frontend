@@ -1,7 +1,6 @@
 import { useForm } from 'react-hook-form'
-import { SignOutIcon, XIcon } from '@phosphor-icons/react'
-
-export type ModalType = 'auth' | 'contribute' | 'withdraw' | null
+import { XIcon } from '@phosphor-icons/react'
+import type { CreateChannelPayload, CreateFundPayload, CreateWithdrawalPayload } from '../types'
 
 type ModalProps = {
   title: string
@@ -23,75 +22,168 @@ export function Modal({ title, onClose, children }: ModalProps) {
   )
 }
 
-type AuthFormValues = {
-  name?: string
-  email?: string
-  username: string
-  password: string
-}
+type FinancialFormValues = CreateWithdrawalPayload
 
-export function AuthForm({ mode, setMode, onClose }: { mode: 'signin' | 'register'; setMode: (mode: 'signin' | 'register') => void; onClose: () => void }) {
-  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<AuthFormValues>()
-  const submit = handleSubmit(async () => {
-    await new Promise((resolve) => window.setTimeout(resolve, 300))
-    onClose()
-  })
-  return (
-    <form onSubmit={submit}>
-      {mode === 'register' && <div className="field"><label>Name</label><input {...register('name', { required: 'Name is required' })} /><span className="field-error">{errors.name?.message}</span></div>}
-      <div className="field"><label>Username</label><input {...register('username', { required: 'Username is required' })} /><span className="field-error">{errors.username?.message}</span></div>
-      {mode === 'register' && <div className="field"><label>Email</label><input type="email" {...register('email', { required: 'Email is required' })} /><span className="field-error">{errors.email?.message}</span></div>}
-      <div className="field"><label>Password</label><input type="password" {...register('password', { required: 'Password is required', minLength: { value: 8, message: 'Use at least 8 characters' } })} /><span className="field-error">{errors.password?.message}</span></div>
-      <div className="modal-actions" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-        <button className="button" type="button" onClick={() => setMode(mode === 'signin' ? 'register' : 'signin')}>
-          {mode === 'signin' ? 'Create account' : 'Back to sign in'}
-        </button>
-        <button className="button primary" type="submit" disabled={isSubmitting}>{isSubmitting ? 'Please wait…' : mode === 'signin' ? 'Sign in' : 'Create account'}</button>
-      </div>
-      <button type="button" onClick={onClose} style={{ border: 0, background: 'transparent', color: '#806f61', marginTop: 12, width: '100%', minHeight: 44 }}><SignOutIcon size={16} /> Sign out</button>
-    </form>
-  )
-}
-
-type FinancialFormValues = { amount: number; purpose?: string; beneficiaryName?: string; beneficiaryPhone?: string }
-
-export function FinancialForm({ type, onClose }: { type: 'contribute' | 'withdraw'; onClose: () => void }) {
+export function FinancialForm({
+  type,
+  onSubmit,
+  onClose,
+  errorMessage,
+}: {
+  type: 'contribute' | 'withdraw'
+  onSubmit: (values: FinancialFormValues) => Promise<void>
+  onClose: () => void
+  errorMessage: string
+}) {
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<FinancialFormValues>()
-  const submit = handleSubmit(async () => {
-    await new Promise((resolve) => window.setTimeout(resolve, 300))
-    onClose()
-  })
+  const submit = handleSubmit(onSubmit)
   return (
     <form onSubmit={submit}>
+      {errorMessage && <p className="mb-4 rounded-lg bg-[#fbe8e2] p-3 text-sm text-[#8f321d]" role="alert">{errorMessage}</p>}
       <div className="field">
-        <label>Amount (XAF)</label>
-        <input type="number" {...register('amount', { required: 'Enter an amount', min: type === 'contribute' ? 100 : 100 })} />
-        <span className="field-error">{errors.amount?.message}</span>
+        <label htmlFor={`${type}-amount`}>Amount (XAF)</label>
+        <input id={`${type}-amount`} type="number" min={type === 'contribute' ? 100 : 1} step="1" {...register('amount', {
+          required: 'Enter an amount',
+          valueAsNumber: true,
+          min: {
+            value: type === 'contribute' ? 100 : 1,
+            message: `Amount must be at least ${type === 'contribute' ? 100 : 1} XAF`,
+          },
+          validate: (value) => Number.isInteger(value) || 'Enter a whole amount in XAF',
+        })} />
+        {errors.amount && <span className="field-error">{errors.amount.message}</span>}
       </div>
       {type === 'withdraw' && (
         <>
-          <div className="field"><label>Purpose</label><textarea {...register('purpose', { required: 'Purpose is required' })} /><span className="field-error">{errors.purpose?.message}</span></div>
-          <div className="field"><label>Beneficiary name</label><input {...register('beneficiaryName', { required: 'Beneficiary name is required' })} /><span className="field-error">{errors.beneficiaryName?.message}</span></div>
-          <div className="field"><label>Cameroon mobile number</label><input inputMode="numeric" placeholder="670000000" {...register('beneficiaryPhone', { required: 'Phone number is required', pattern: { value: /^[0-9]{9}$/, message: 'Use 9 digits without +237' } })} /><span className="field-error">{errors.beneficiaryPhone?.message}</span></div>
+          <div className="field">
+            <label htmlFor="withdraw-purpose">Purpose</label>
+            <textarea id="withdraw-purpose" {...register('purpose', { required: 'Purpose is required' })} />
+            {errors.purpose && <span className="field-error">{errors.purpose.message}</span>}
+          </div>
+          <div className="field">
+            <label htmlFor="withdraw-beneficiary">Beneficiary name</label>
+            <input id="withdraw-beneficiary" {...register('beneficiaryName', { required: 'Beneficiary name is required' })} />
+            {errors.beneficiaryName && <span className="field-error">{errors.beneficiaryName.message}</span>}
+          </div>
+          <div className="field">
+            <label htmlFor="withdraw-phone">Cameroon mobile number</label>
+            <input id="withdraw-phone" inputMode="numeric" placeholder="670000000" {...register('beneficiaryPhone', {
+              required: 'Phone number is required',
+              pattern: { value: /^[0-9]{9}$/, message: 'Use 9 digits without +237' },
+            })} />
+            {errors.beneficiaryPhone && <span className="field-error">{errors.beneficiaryPhone.message}</span>}
+          </div>
+          <div className="field">
+            <label htmlFor="withdraw-medium">Payout method (optional)</label>
+            <select id="withdraw-medium" {...register('beneficiaryMedium')}>
+              <option value="">Not specified</option>
+              <option value="mobile money">Mobile money</option>
+              <option value="orange money">Orange money</option>
+            </select>
+          </div>
         </>
       )}
       <div className="modal-actions">
         <button className="button" type="button" onClick={onClose}>Cancel</button>
         <button className="button primary" type="submit" disabled={isSubmitting}>
-          {isSubmitting ? 'Please wait…' : type === 'contribute' ? 'Continue to payment' : 'Review request'}
+          {isSubmitting ? 'Please wait…' : type === 'contribute' ? 'Continue to payment' : 'Submit withdrawal request'}
         </button>
       </div>
     </form>
   )
 }
 
-export function ChannelForm({ onClose }: { onClose: () => void }) {
+export function FundCreateForm({
+  onSubmit,
+  onClose,
+  errorMessage,
+}: {
+  onSubmit: (values: CreateFundPayload) => Promise<void>
+  onClose: () => void
+  errorMessage: string
+}) {
+  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<CreateFundPayload>()
+  const submit = handleSubmit(onSubmit)
+
   return (
-    <>
-      <div className="field"><label>Channel name</label><input placeholder="e.g. Safety Alerts" /></div>
-      <div className="field"><label>Description</label><textarea placeholder="What is this channel for?" /></div>
-      <div className="field"><label>Category</label><select><option>GENERAL</option><option>SAFETY</option><option>LOST_FOUND</option><option>EMERGENCY</option><option>EVENTS</option><option>MARKETPLACE</option></select></div>
-      <div className="modal-actions"><button className="button" type="button" onClick={onClose}>Cancel</button><button className="button primary" type="button" onClick={onClose}>Create channel</button></div>
-    </>
+    <form onSubmit={submit}>
+      {errorMessage && <p className="mb-4 rounded-lg bg-[#fbe8e2] p-3 text-sm text-[#8f321d]" role="alert">{errorMessage}</p>}
+      <div className="field">
+        <label htmlFor="fund-name">Fund name</label>
+        <input id="fund-name" {...register('name', {
+          required: 'Enter a fund name',
+          validate: (value) => value.trim().length > 0 || 'Enter a fund name',
+          setValueAs: (value: string) => value.trim(),
+        })} />
+        {errors.name && <span className="field-error">{errors.name.message}</span>}
+      </div>
+      <div className="field">
+        <label htmlFor="fund-description">Description</label>
+        <textarea id="fund-description" {...register('description', {
+          required: 'Enter a description',
+          validate: (value) => value.trim().length > 0 || 'Enter a description',
+          setValueAs: (value: string) => value.trim(),
+        })} />
+        {errors.description && <span className="field-error">{errors.description.message}</span>}
+      </div>
+      <div className="field">
+        <label htmlFor="fund-target">Target amount (XAF, optional)</label>
+        <input id="fund-target" type="number" min="1" step="1" {...register('targetAmount', {
+          setValueAs: (value: string) => value === '' ? undefined : Number(value),
+          min: { value: 1, message: 'Target amount must be at least 1 XAF' },
+        })} />
+        {errors.targetAmount && <span className="field-error">{errors.targetAmount.message}</span>}
+      </div>
+      <div className="modal-actions">
+        <button className="button" type="button" onClick={onClose}>Cancel</button>
+        <button className="button primary" type="submit" disabled={isSubmitting}>
+          {isSubmitting ? 'Creating…' : 'Create fund'}
+        </button>
+      </div>
+    </form>
+  )
+}
+
+type ChannelFormValues = CreateChannelPayload
+
+export function ChannelForm({
+  onSubmit,
+  onClose,
+  errorMessage,
+}: {
+  onSubmit: (values: ChannelFormValues) => Promise<void>
+  onClose: () => void
+  errorMessage: string
+}) {
+  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<ChannelFormValues>()
+  return (
+    <form onSubmit={handleSubmit(onSubmit)}>
+      {errorMessage && <p className="mb-4 rounded-lg bg-[#fbe8e2] p-3 text-sm text-[#8f321d]" role="alert">{errorMessage}</p>}
+      <div className="field">
+        <label htmlFor="channel-name">Channel name</label>
+        <input id="channel-name" placeholder="e.g. Safety Alerts" {...register('name', { required: 'Enter a channel name' })} />
+        {errors.name && <span className="field-error">{errors.name.message}</span>}
+      </div>
+      <div className="field">
+        <label htmlFor="channel-description">Description</label>
+        <textarea id="channel-description" placeholder="What is this channel for?" {...register('description', { required: 'Enter a description' })} />
+        {errors.description && <span className="field-error">{errors.description.message}</span>}
+      </div>
+      <div className="field">
+        <label htmlFor="channel-category">Category</label>
+        <select id="channel-category" {...register('category')}>
+          <option value="GENERAL">General</option>
+          <option value="SAFETY">Safety</option>
+          <option value="LOST_FOUND">Lost & found</option>
+          <option value="EMERGENCY">Emergency</option>
+          <option value="EVENTS">Events</option>
+          <option value="MARKETPLACE">Marketplace</option>
+        </select>
+      </div>
+      <div className="modal-actions">
+        <button className="button" type="button" onClick={onClose}>Cancel</button>
+        <button className="button primary" type="submit" disabled={isSubmitting}>{isSubmitting ? 'Creating…' : 'Create channel'}</button>
+      </div>
+    </form>
   )
 }

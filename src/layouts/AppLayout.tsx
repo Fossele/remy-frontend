@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { Outlet, useLocation } from 'react-router-dom'
+import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { AppShell } from '../components/AppShell'
-import { ChannelForm, FinancialForm, Modal } from '../components/AppModals'
-import type { ModalType } from '../components/AppModals'
-import type { Destination, Neighborhood } from '../types'
+import { ChannelForm, Modal } from '../components/AppModals'
+import { api } from '../api'
+import { getErrorMessage, signOut as signOutUser } from '../features/auth/authService'
+import type { CreateChannelPayload, Destination, Neighborhood } from '../types'
 
 function getSavedNeighborhood(): Neighborhood | null {
   const saved = localStorage.getItem('selectedNeighborhood')
@@ -18,8 +19,12 @@ function getSavedNeighborhood(): Neighborhood | null {
 
 export function AppLayout() {
   const location = useLocation()
-  const [modal, setModal] = useState<ModalType>(null)
+  const navigate = useNavigate()
   const [channelModal, setChannelModal] = useState(false)
+  const [channelError, setChannelError] = useState('')
+  const [channelRefreshKey, setChannelRefreshKey] = useState(0)
+  const [accountModal, setAccountModal] = useState(false)
+  const [signingOut, setSigningOut] = useState(false)
   const neighborhood = (location.state?.createdNeighborhood as Neighborhood | undefined) ?? getSavedNeighborhood()
   const activeNeighborhood = neighborhood ?? undefined
 
@@ -29,35 +34,58 @@ export function AppLayout() {
         : 'chats'
 
   const closeModal = () => {
-    setModal(null)
     setChannelModal(false)
   }
 
+  const createChannel = async (values: CreateChannelPayload) => {
+    if (!activeNeighborhood) return
+    setChannelError('')
+    try {
+      await api.post(
+        `/api/neighborhoods/${encodeURIComponent(activeNeighborhood.id)}/channels`,
+        values,
+      )
+      setChannelRefreshKey((key) => key + 1)
+      closeModal()
+    } catch (error) {
+      setChannelError(getErrorMessage(error, 'We couldn’t create this channel. Check the details and try again.'))
+    }
+  }
+
+  const signOut = async () => {
+    setSigningOut(true)
+    let logoutError = ''
+    try {
+      await signOutUser()
+    } catch (error) {
+      logoutError = getErrorMessage(error, 'The server could not confirm sign out. Your local session has been cleared.')
+    } finally {
+      navigate('/login', { replace: true, state: logoutError ? { logoutError } : undefined })
+    }
+  }
+
   return (
-    <AppShell destination={destination} neighborhood={activeNeighborhood} onAccount={() => setModal('auth')}>
+    <AppShell destination={destination} neighborhood={activeNeighborhood} onAccount={() => setAccountModal(true)}>
       <Outlet context={{
         neighborhood: activeNeighborhood,
         openChannelModal: () => setChannelModal(true),
-        openContributeModal: () => setModal('contribute'),
-        openWithdrawModal: () => setModal('withdraw'),
+        channelRefreshKey,
       }} />
 
-      {(modal || channelModal) && (
-        <Modal
-          title={channelModal ? 'Create channel' : modal === 'contribute' ? 'Contribute to fund' : 'Account'}
-          onClose={closeModal}
-        >
-          {channelModal ? (
-            <ChannelForm onClose={closeModal} />
-          ) : modal === 'contribute' ? (
-            <FinancialForm type="contribute" onClose={closeModal} />
-          ) : modal === 'withdraw' ? (
-            <FinancialForm type="withdraw" onClose={closeModal} />
-          ) : (
-            <div className="flex items-center justify-end">
-              <button className="button" type="button" onClick={closeModal}>Close account</button>
-            </div>
-          )}
+      {channelModal && (
+        <Modal title="Create channel" onClose={closeModal}>
+          <ChannelForm onSubmit={createChannel} onClose={closeModal} errorMessage={channelError} />
+        </Modal>
+      )}
+      {accountModal && (
+        <Modal title="Account settings" onClose={() => setAccountModal(false)}>
+          <p className="mb-4 text-sm text-[#806f61]">Signing out will end this session on this device.</p>
+          <div className="modal-actions">
+            <button className="button" type="button" onClick={() => setAccountModal(false)}>Cancel</button>
+            <button className="button primary" type="button" disabled={signingOut} onClick={() => void signOut()}>
+              {signingOut ? 'Signing out…' : 'Sign out'}
+            </button>
+          </div>
         </Modal>
       )}
     </AppShell>

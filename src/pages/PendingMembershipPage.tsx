@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { CheckCircleIcon, ClockIcon, SignOutIcon } from '@phosphor-icons/react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { getErrorMessage, signOut } from '../features/auth/authService'
 import type { Neighborhood } from '../types'
 
 function readPendingNeighborhood(): Neighborhood | null {
@@ -16,15 +17,21 @@ function readPendingNeighborhood(): Neighborhood | null {
 
 export function PendingMembershipPage() {
   const [neighborhood] = useState(readPendingNeighborhood)
+  const [signingOut, setSigningOut] = useState(false)
   const navigate = useNavigate()
 
   if (!neighborhood) return <Navigate to="/neighborhoods" replace />
 
-  const signOut = () => {
-    localStorage.removeItem('accessToken')
-    localStorage.removeItem('refreshToken')
-    sessionStorage.removeItem('pendingNeighborhood')
-    navigate('/login', { replace: true })
+  const handleSignOut = async () => {
+    setSigningOut(true)
+    let logoutError = ''
+    try {
+      await signOut()
+    } catch (error) {
+      logoutError = getErrorMessage(error, 'The server could not confirm sign out. Your local session has been cleared.')
+    } finally {
+      navigate('/login', { replace: true, state: logoutError ? { logoutError } : undefined })
+    }
   }
 
   return (
@@ -49,7 +56,9 @@ export function PendingMembershipPage() {
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Link className="button" to="/neighborhoods">Browse neighborhoods</Link>
-          <button className="button" type="button" onClick={signOut}><SignOutIcon size={17} /> Sign out</button>
+          <button className="button" type="button" disabled={signingOut} onClick={() => void handleSignOut()}>
+            <SignOutIcon size={17} />{signingOut ? 'Signing out…' : 'Sign out'}
+          </button>
         </div>
       </section>
     </main>

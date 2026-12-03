@@ -346,7 +346,7 @@ const channel = await api(
     }
   }
 );
-```
+```createchannel
 
 Valid categories:
 

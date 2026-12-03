@@ -8,9 +8,9 @@ import type { RegisterPayload, SignInPayload } from './authService'
 
 export function AuthPage({ initialMode = 'signin' }: { initialMode?: 'signin' | 'register' }) {
   const [mode, setMode] = useState(initialMode)
-  const [apiError, setApiError] = useState('')
   const navigate = useNavigate()
   const location = useLocation()
+  const [apiError, setApiError] = useState(location.state?.logoutError ?? '')
 
   const handleSignIn = async (values: SignInPayload) => {
     setApiError('')
