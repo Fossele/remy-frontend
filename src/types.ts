@@ -28,6 +28,14 @@ export type Neighborhood = {
   description: string
 }
 
+export type NeighborhoodMembershipRecord = {
+  neighborhood: Neighborhood
+  membership: {
+    status: string
+    role: string
+  }
+}
+
 export type CreateFundPayload = {
   name: string
   description: string

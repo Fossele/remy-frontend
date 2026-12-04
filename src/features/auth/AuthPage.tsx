@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { AuthLayout } from './AuthLayout'
 import { RegisterForm } from './RegisterForm'
 import { SignInForm } from './SignInForm'
-import { getErrorMessage, registerUser, signIn } from './authService'
+import { getErrorMessage, getFieldErrors, registerUser, signIn } from './authService'
 import type { RegisterPayload, SignInPayload } from './authService'
 
 export function AuthPage({ initialMode = 'signin' }: { initialMode?: 'signin' | 'register' }) {
@@ -11,9 +11,11 @@ export function AuthPage({ initialMode = 'signin' }: { initialMode?: 'signin' | 
   const navigate = useNavigate()
   const location = useLocation()
   const [apiError, setApiError] = useState(location.state?.logoutError ?? '')
+  const [registrationFieldErrors, setRegistrationFieldErrors] = useState<Record<string, string>>({})
 
   const handleSignIn = async (values: SignInPayload) => {
     setApiError('')
+    setRegistrationFieldErrors({})
     try {
       await signIn(values)
       navigate(location.state?.from?.pathname || '/neighborhoods', { replace: true })
@@ -24,17 +26,20 @@ export function AuthPage({ initialMode = 'signin' }: { initialMode?: 'signin' | 
 
   const handleRegister = async (values: RegisterPayload) => {
     setApiError('')
+    setRegistrationFieldErrors({})
     try {
       await registerUser(values)
       setMode('signin')
       navigate('/login', { state: { registered: true }, replace: true })
     } catch (error) {
+      setRegistrationFieldErrors(getFieldErrors(error))
       setApiError(getErrorMessage(error, 'We couldn’t create your account. Check your details and try again.'))
     }
   }
 
   const toggleMode = () => {
     setApiError('')
+    setRegistrationFieldErrors({})
     setMode((currentMode) => currentMode === 'signin' ? 'register' : 'signin')
   }
 
@@ -47,7 +52,7 @@ export function AuthPage({ initialMode = 'signin' }: { initialMode?: 'signin' | 
     >
       {mode === 'signin'
         ? <SignInForm onSubmit={handleSignIn} />
-        : <RegisterForm onSubmit={handleRegister} />}
+        : <RegisterForm onSubmit={handleRegister} fieldErrors={registrationFieldErrors} />}
     </AuthLayout>
   )
 }

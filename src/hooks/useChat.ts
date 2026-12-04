@@ -52,6 +52,18 @@ function formatMessage(message: MessageEvent): ChatMessage {
   }
 }
 
+function getProblemMessage(data: unknown): string {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    throw new Error('The chat server returned an invalid error.')
+  }
+  const problem = data as { title?: unknown; detail?: unknown }
+  const title = typeof problem.title === 'string' ? problem.title : ''
+  const detail = typeof problem.detail === 'string' ? problem.detail : ''
+  const message = [title, detail].filter(Boolean).join(': ')
+  if (!message) throw new Error('The chat server returned an invalid error.')
+  return message
+}
+
 export function useChat(neighborhoodId: string, refreshKey = 0) {
   const [channels, setChannels] = useState<Channel[]>([])
   const [activeChannelId, setActiveChannelId] = useState('')
@@ -155,6 +167,13 @@ export function useChat(neighborhoodId: string, refreshKey = 0) {
       reconnectDelay: 5000,
       onConnect: () => {
         setConnected(true)
+        client.subscribe('/user/queue/errors', (frame) => {
+          try {
+            setError(getProblemMessage(JSON.parse(frame.body) as unknown))
+          } catch {
+            setError('The chat server returned an unreadable error.')
+          }
+        })
         client.subscribe(`/topic/channel.${activeChannelId}`, (frame) => {
           try {
             const event = JSON.parse(frame.body) as MessageEvent

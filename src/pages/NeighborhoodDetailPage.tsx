@@ -1,17 +1,18 @@
 import { useState } from 'react'
 import { ArrowLeftIcon, MapPinIcon, ShieldCheckIcon } from '@phosphor-icons/react'
-import axios from 'axios'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
+import { getErrorMessage } from '../features/auth/authService'
 import { useNeighborhoods } from '../hooks/useNeighborhoods'
 
 export function NeighborhoodDetailPage() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
-  const { neighborhoods, loading, error, reload } = useNeighborhoods()
+  const { neighborhoods, membershipStatusByNeighborhood, loading, error, reload } = useNeighborhoods()
   const [joining, setJoining] = useState(false)
   const [joinError, setJoinError] = useState('')
   const neighborhood = neighborhoods.find((item) => item.id === id)
+  const membershipStatus = membershipStatusByNeighborhood[id]
 
   const joinNeighborhood = async () => {
     if (!neighborhood || joining) return
@@ -22,11 +23,7 @@ export function NeighborhoodDetailPage() {
       sessionStorage.setItem('pendingNeighborhood', JSON.stringify(neighborhood))
       navigate('/membership/pending')
     } catch (requestError) {
-      setJoinError(
-        axios.isAxiosError(requestError) && typeof requestError.response?.data === 'string'
-          ? requestError.response.data
-          : 'We couldn’t send your join request. Try again.',
-      )
+      setJoinError(getErrorMessage(requestError, 'We couldn’t send your join request. Try again.'))
     } finally {
       setJoining(false)
     }
@@ -60,14 +57,36 @@ export function NeighborhoodDetailPage() {
         <div className="mt-6 flex gap-3 rounded-xl bg-[#f7e6c9] p-4">
           <ShieldCheckIcon className="mt-0.5 shrink-0 text-[#2A1A0E]" size={20} />
           <p className="text-sm leading-relaxed text-[#4c3928]">
-            Joining sends a request for verification. Chat and fund features become available after an administrator or moderator verifies your membership.
+            {membershipStatus === 'VERIFIED'
+              ? 'Your verified membership gives you access to neighborhood chat and funds.'
+              : membershipStatus === 'PENDING'
+                ? 'Your request is waiting for an administrator or moderator to verify your membership.'
+                : 'Joining sends a request for verification. Chat and fund features become available after an administrator or moderator verifies your membership.'}
           </p>
         </div>
 
         {joinError && <p className="mt-4 rounded-lg bg-[#fbe8e2] p-3 text-sm text-[#8f321d]" role="alert">{joinError}</p>}
-        <button className="button primary mt-6 w-full sm:w-auto" type="button" disabled={joining} onClick={() => void joinNeighborhood()}>
-          {joining ? 'Sending request…' : 'Request to join'}
-        </button>
+        {membershipStatus === 'VERIFIED' ? (
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <p className="rounded-lg bg-[#e8f3e8] p-3 text-sm text-[#245b3a]" role="status">You’re already a verified member of this neighborhood.</p>
+            <button
+              className="button primary"
+              type="button"
+              onClick={() => {
+                localStorage.setItem('selectedNeighborhood', JSON.stringify(neighborhood))
+                navigate('/chats')
+              }}
+            >
+              Open neighborhood chat
+            </button>
+          </div>
+        ) : membershipStatus === 'PENDING' ? (
+          <p className="mt-6 rounded-lg bg-[#f7e6c9] p-3 text-sm text-[#675849]" role="status">Your request to join is pending verification.</p>
+        ) : (
+          <button className="button primary mt-6 w-full sm:w-auto" type="button" disabled={joining} onClick={() => void joinNeighborhood()}>
+            {joining ? 'Sending request…' : 'Request to join'}
+          </button>
+        )}
       </article>
     </main>
   )

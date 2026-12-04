@@ -1,5 +1,4 @@
-import axios from 'axios'
-import { api } from '../../api'
+import { ApiError, api } from '../../api'
 
 export type AuthTokens = {
   accessToken: string
@@ -16,6 +15,7 @@ export type RegisterPayload = {
   username: string
   email: string
   password: string
+  phoneNumber?: string
 }
 
 function saveTokens(tokens: AuthTokens) {
@@ -46,7 +46,12 @@ export async function signIn(payload: SignInPayload): Promise<AuthTokens> {
 }
 
 export async function registerUser(payload: RegisterPayload): Promise<void> {
-  await api.post('/api/auth/register', payload)
+  const { phoneNumber, ...requiredFields } = payload
+  const normalizedPhoneNumber = phoneNumber?.trim()
+  await api.post('/api/auth/register', {
+    ...requiredFields,
+    ...(normalizedPhoneNumber ? { phoneNumber: normalizedPhoneNumber } : {}),
+  })
 }
 
 export async function signOut(): Promise<void> {
@@ -63,7 +68,9 @@ export async function signOut(): Promise<void> {
 }
 
 export function getErrorMessage(error: unknown, fallback: string): string {
-  return axios.isAxiosError(error) && typeof error.response?.data === 'string'
-    ? error.response.data
-    : fallback
+  return error instanceof ApiError && error.status !== 0 ? error.message : fallback
+}
+
+export function getFieldErrors(error: unknown): Record<string, string> {
+  return error instanceof ApiError ? error.errors : {}
 }

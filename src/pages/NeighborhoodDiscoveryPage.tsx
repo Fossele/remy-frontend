@@ -4,7 +4,7 @@ import { MapPinIcon, PlusIcon, MagnifyingGlassIcon } from '@phosphor-icons/react
 import { useNeighborhoods } from '../hooks/useNeighborhoods'
 
 export function NeighborhoodDiscoveryPage() {
-  const { neighborhoods, loading, error, reload } = useNeighborhoods()
+  const { neighborhoods, membershipStatusByNeighborhood, loading, error, reload } = useNeighborhoods()
   const [query, setQuery] = useState('')
   const filtered = neighborhoods.filter((neighborhood) =>
     `${neighborhood.name} ${neighborhood.location} ${neighborhood.description}`
@@ -74,6 +74,12 @@ export function NeighborhoodDiscoveryPage() {
                       <strong className="block text-base text-[#2A1A0E]">{neighborhood.name}</strong>
                       <span className="mt-1 block text-sm text-[#806f61]">{neighborhood.location}</span>
                       <span className="mt-2 block text-sm leading-relaxed text-[#675849]">{neighborhood.description}</span>
+                      {membershipStatusByNeighborhood[neighborhood.id] === 'VERIFIED' && (
+                        <span className="mt-2 inline-block text-xs font-bold text-[#245b3a]">Already a member</span>
+                      )}
+                      {membershipStatusByNeighborhood[neighborhood.id] === 'PENDING' && (
+                        <span className="mt-2 inline-block text-xs font-bold text-[#806f61]">Request pending</span>
+                      )}
                     </span>
                     <span className="self-center text-sm font-bold text-[#D4621A]">View</span>
                   </div>

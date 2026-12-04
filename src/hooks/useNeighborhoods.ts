@@ -1,13 +1,23 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api'
-import type { Neighborhood } from '../types'
+import type { Neighborhood, NeighborhoodMembershipRecord } from '../types'
 
-function fetchNeighborhoods() {
-  return api.get<Neighborhood[]>('/api/neighborhoods').then(({ data }) => data)
+async function fetchNeighborhoodData() {
+  const [{ data: neighborhoods }, { data: memberships }] = await Promise.all([
+    api.get<Neighborhood[]>('/api/neighborhoods'),
+    api.get<NeighborhoodMembershipRecord[]>('/api/neighborhoods/mine'),
+  ])
+  return {
+    neighborhoods,
+    membershipStatusByNeighborhood: Object.fromEntries(
+      memberships.map(({ neighborhood, membership }) => [neighborhood.id, membership.status]),
+    ),
+  }
 }
 
 export function useNeighborhoods() {
   const [neighborhoods, setNeighborhoods] = useState<Neighborhood[]>([])
+  const [membershipStatusByNeighborhood, setMembershipStatusByNeighborhood] = useState<Record<string, string>>({})
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -15,7 +25,9 @@ export function useNeighborhoods() {
     setLoading(true)
     setError('')
     try {
-      setNeighborhoods(await fetchNeighborhoods())
+      const data = await fetchNeighborhoodData()
+      setNeighborhoods(data.neighborhoods)
+      setMembershipStatusByNeighborhood(data.membershipStatusByNeighborhood)
     } catch {
       setError('We couldn’t load neighborhoods. Check your connection and try again.')
     } finally {
@@ -25,9 +37,12 @@ export function useNeighborhoods() {
 
   useEffect(() => {
     let active = true
-    fetchNeighborhoods()
-      .then((items) => {
-        if (active) setNeighborhoods(items)
+    fetchNeighborhoodData()
+      .then((data) => {
+        if (active) {
+          setNeighborhoods(data.neighborhoods)
+          setMembershipStatusByNeighborhood(data.membershipStatusByNeighborhood)
+        }
       })
       .catch(() => {
         if (active) setError('We couldn’t load neighborhoods. Check your connection and try again.')
@@ -38,5 +53,5 @@ export function useNeighborhoods() {
     return () => { active = false }
   }, [])
 
-  return { neighborhoods, loading, error, reload: load }
+  return { neighborhoods, membershipStatusByNeighborhood, loading, error, reload: load }
 }

@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { ArrowLeftIcon, MapPinIcon } from '@phosphor-icons/react'
-import axios from 'axios'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
+import { getErrorMessage, getFieldErrors } from '../features/auth/authService'
 import type { Neighborhood } from '../types'
 
 type NeighborhoodForm = Pick<Neighborhood, 'name' | 'location' | 'description'>
@@ -11,7 +11,7 @@ type NeighborhoodForm = Pick<Neighborhood, 'name' | 'location' | 'description'>
 export function NeighborhoodCreatePage() {
   const navigate = useNavigate()
   const [apiError, setApiError] = useState('')
-  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<NeighborhoodForm>()
+  const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm<NeighborhoodForm>()
 
   const submit = handleSubmit(async (values) => {
     setApiError('')
@@ -21,11 +21,12 @@ export function NeighborhoodCreatePage() {
       navigate('/neighborhood', { replace: true, state: { createdNeighborhood: data } })
     } catch (error) {
       console.error(error)
-      setApiError(
-        axios.isAxiosError(error) && typeof error.response?.data === 'string'
-          ? error.response.data
-          : 'We couldn’t create this neighborhood. Check the details and try again.',
-      )
+      setApiError(getErrorMessage(error, 'We couldn’t create this neighborhood. Check the details and try again.'))
+      const fieldErrors = getFieldErrors(error)
+      for (const field of ['name', 'location', 'description'] as const) {
+        const message = fieldErrors[field]
+        if (message) setError(field, { type: 'server', message })
+      }
     }
   })
 

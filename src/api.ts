@@ -1,7 +1,36 @@
-import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios'
+import axios, { type InternalAxiosRequestConfig } from 'axios'
 
 export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080'
-export const WS_URL = import.meta.env.VITE_WS_URL || `${API_URL}/chatt`
+export const WS_URL = import.meta.env.VITE_WS_URL || (import.meta.env.DEV ? '/chatt' : `${API_URL}/chatt`)
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
+export class ApiError extends Error {
+  readonly status: number
+  readonly errors: Record<string, string>
+
+  constructor(status: number, problem?: unknown) {
+    const data = typeof problem === 'string' ? { detail: problem } : isRecord(problem) ? problem : {}
+    const detail = typeof data.detail === 'string' ? data.detail : ''
+    const title = typeof data.title === 'string' ? data.title : ''
+    super(detail || title || `Request failed (${status})`)
+    this.name = 'ApiError'
+    this.status = status
+    this.errors = isRecord(data.errors)
+      ? Object.fromEntries(Object.entries(data.errors).filter((entry): entry is [string, string] => typeof entry[1] === 'string'))
+      : {}
+  }
+}
+
+function toApiError(error: unknown): ApiError {
+  if (error instanceof ApiError) return error
+  if (axios.isAxiosError(error)) {
+    return new ApiError(error.response?.status ?? 0, error.response?.data)
+  }
+  return new ApiError(0)
+}
 
 export const api = axios.create({
   baseURL: API_URL,
@@ -28,19 +57,20 @@ function clearSession() {
 
 api.interceptors.response.use(
   (response) => response,
-  async (error: AxiosError) => {
+  async (error: unknown) => {
+    if (!axios.isAxiosError(error)) return Promise.reject(error)
     const config = error.config as RetriableRequestConfig | undefined
     const url = config?.url ?? ''
     const isAuthRequest = ['/api/auth/login', '/api/auth/register', '/api/auth/refresh', '/api/auth/logout']
       .some((path) => url.includes(path))
     if (error.response?.status !== 401 || !config || config._retry || isAuthRequest) {
-      return Promise.reject(error)
+      return Promise.reject(toApiError(error))
     }
 
     const refreshToken = sessionStorage.getItem('refreshToken')
     if (!refreshToken) {
       clearSession()
-      return Promise.reject(error)
+      return Promise.reject(toApiError(error))
     }
 
     config._retry = true
@@ -52,7 +82,7 @@ api.interceptors.response.use(
       })
       .catch((refreshError: unknown) => {
         clearSession()
-        return Promise.reject(refreshError)
+        return Promise.reject(toApiError(refreshError))
       })
       .finally(() => { refreshRequest = null })
 
@@ -61,7 +91,7 @@ api.interceptors.response.use(
       config.headers.Authorization = `Bearer ${accessToken}`
       return await api.request(config)
     } catch (refreshError) {
-      return Promise.reject(refreshError)
+      return Promise.reject(toApiError(refreshError))
     }
   },
 )
