@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
@@ -317,18 +317,74 @@ describe('Remy app', () => {
 
   it('verifies a pending member through the neighborhood API', async () => {
     const user = userEvent.setup()
+    const neighborhood = {
+      id: 'bepanda-id',
+      name: 'Bepanda',
+      location: 'Douala III, Bepanda',
+      description: 'Community',
+    }
+    sessionStorage.setItem('accessToken', 'test-access-token')
+    localStorage.setItem('selectedNeighborhood', JSON.stringify(neighborhood))
+    const get = vi.spyOn(api, 'get')
+      .mockResolvedValueOnce({
+        data: [{
+          neighborhood,
+          membership: { status: 'VERIFIED', role: 'ADMIN' },
+        }],
+      } as never)
+      .mockResolvedValueOnce({
+        data: [{
+          id: 'membership-id',
+          neighborhoodId: 'bepanda-id',
+          userId: 'member-uuid',
+          username: 'resident-alice',
+          status: 'PENDING',
+          role: 'MEMBER',
+          verifiedAt: null,
+        }],
+      } as never)
+    const post = vi.spyOn(api, 'post').mockResolvedValueOnce({
+      data: { id: 'membership-id', status: 'VERIFIED' },
+    } as never)
+    render(<MemoryRouter initialEntries={['/neighborhood']}><App /></MemoryRouter>)
+
+    const verifyButton = await screen.findByRole('button', { name: 'Verify member' })
+    expect(screen.getByText('Username: resident-alice')).toBeInTheDocument()
+    expect(screen.queryByText(/member-uuid/)).not.toBeInTheDocument()
+    await user.click(verifyButton)
+
+    expect(get).toHaveBeenNthCalledWith(1, '/api/neighborhoods/mine')
+    expect(get).toHaveBeenNthCalledWith(2, '/api/neighborhoods/bepanda-id/members/pending')
+    expect(api.get).toHaveBeenCalledWith('/api/neighborhoods/bepanda-id/members/pending')
+    expect(post).toHaveBeenCalledWith('/api/neighborhoods/bepanda-id/members/member-uuid/verify')
+    expect(await screen.findByRole('status')).toHaveTextContent('Member verified.')
+  })
+
+  it('does not load or show pending members to an ordinary neighborhood member', async () => {
     sessionStorage.setItem('accessToken', 'test-access-token')
     localStorage.setItem('selectedNeighborhood', JSON.stringify({
       id: 'bepanda-id', name: 'Bepanda', location: 'Douala III, Bepanda', description: 'Community',
     }))
-    const post = vi.spyOn(api, 'post').mockResolvedValueOnce({ data: null } as never)
+    const get = vi.spyOn(api, 'get').mockResolvedValueOnce({
+      data: [{
+        neighborhood: {
+          id: 'bepanda-id',
+          name: 'Bepanda',
+          location: 'Douala III, Bepanda',
+          description: 'Community',
+        },
+        membership: { status: 'VERIFIED', role: 'MEMBER' },
+      }],
+    } as never)
     render(<MemoryRouter initialEntries={['/neighborhood']}><App /></MemoryRouter>)
 
-    await user.type(screen.getByRole('textbox', { name: 'Pending member ID' }), 'member-uuid')
-    await user.click(screen.getByRole('button', { name: 'Verify member' }))
+    await waitFor(() => {
+      expect(screen.queryByText('Checking neighborhood permissions…')).not.toBeInTheDocument()
+    })
 
-    expect(post).toHaveBeenCalledWith('/api/neighborhoods/bepanda-id/members/member-uuid/verify')
-    expect(await screen.findByRole('status')).toHaveTextContent('Member verified.')
+    expect(get).toHaveBeenCalledOnce()
+    expect(get).toHaveBeenCalledWith('/api/neighborhoods/mine')
+    expect(screen.queryByRole('heading', { name: 'Pending membership requests' })).not.toBeInTheDocument()
   })
 
   it('creates a fund and refreshes the neighborhood funds', async () => {

@@ -36,6 +36,16 @@ export type NeighborhoodMembershipRecord = {
   }
 }
 
+export type PendingMembership = {
+  id: string
+  neighborhoodId: string
+  userId: string
+  username: string
+  status: 'PENDING'
+  role: string
+  verifiedAt: string | null
+}
+
 export type CreateFundPayload = {
   name: string
   description: string
